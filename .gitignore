@@ -1,0 +1,45 @@
+# ---- Maven build output ----
+target/
+out/
+
+# NOTE: do NOT ignore mvnw, mvnw.cmd, or .mvn/ - those are the Maven
+# Wrapper and need to be committed so anyone cloning the repo can build
+# without installing Maven themselves.
+
+# ---- VerdictFS runtime data ----
+# Fragment storage written by ObjectStore / run_local.sh (data/serverN)
+data/
+data_x/
+*.log
+
+# ---- Compiled class files (if building outside Maven) ----
+*.class
+
+# ---- IntelliJ IDEA ----
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ---- Eclipse ----
+.classpath
+.project
+.settings/
+bin/
+
+# ---- VS Code ----
+.vscode/
+
+# ---- NetBeans ----
+nbproject/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+
+# ---- Environment / secrets (if you ever add config with credentials) ----
+.env
+*.env.local
