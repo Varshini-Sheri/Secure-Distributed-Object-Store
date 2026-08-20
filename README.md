@@ -1,4 +1,4 @@
-# VerdictFS 
+# VerdictFS (Spring Boot)
 
 A Byzantine fault-tolerant distributed object store implementing the **AVID-FP**
 protocol (Hendricks, Ganger, Reiter — PODC 2007), built with **Spring Boot**,
@@ -103,4 +103,83 @@ follow the same logic: 4 servers (`n-f`) have to echo before a node moves to
 "ready," 2 servers (`f+1`) are enough to make others trust a "ready" they
 haven't independently confirmed, and 3 (`2f+1`) have to agree before anyone
 actually commits to storing the data.
+
+## Deploying to AWS EC2
+
+Each of the 5 nodes runs on its own EC2 instance and talks to the others
+over their public IPs, instead of Docker Compose's internal network. Node
+config (which one am I, and where are the others) is passed in as
+environment variables, so nothing in the code changes between running
+locally and running on real infrastructure - only the values.
+
+### 1. Launch 5 EC2 instances
+
+Any small instance type works (e.g. `t3.micro`/`t3.small`) - this project
+is light on CPU/memory. Amazon Linux or Ubuntu both work; the setup script
+detects which one it's on.
+
+### 2. Create a security group
+
+- Inbound: TCP **5000** from `0.0.0.0/0` (so nodes can reach each other and
+  you can reach them from your machine), and SSH (**22**) from your IP.
+- Outbound: allow all.
+
+Attach this security group to all 5 instances.
+
+### 3. Bootstrap each instance
+
+SSH into each instance, get the project onto it (`git clone` your repo, or
+`scp` the source over), `cd` into the project root, then run:
+
+```bash
+SERVER_ID=0 \
+SERVER_URLS="http://<ip0>:5000,http://<ip1>:5000,http://<ip2>:5000,http://<ip3>:5000,http://<ip4>:5000" \
+bash deploy/setup_ec2.sh
+```
+
+Repeat on the other 4 instances, incrementing `SERVER_ID` (0 through 4) and
+using the **same** `SERVER_URLS` list (all 5 public IPs, same order) every
+time. The script installs Docker if it's missing, builds the image from the
+project's `Dockerfile`, and runs the node with `--restart unless-stopped`,
+so it comes back up automatically after a reboot or crash.
+
+### 4. Verify the cluster is up
+
+From your own machine:
+
+```bash
+for ip in <ip0> <ip1> <ip2> <ip3> <ip4>; do
+  echo -n "node @ $ip -> "
+  curl -s "http://$ip:5000/health"
+  echo
+done
+```
+
+### 5. Use the CLI against the real cluster
+
+Build the jar locally (`./mvnw clean package`), then point `SERVER_URLS` at
+the public IPs instead of `localhost`:
+
+```bash
+export SERVER_URLS="http://<ip0>:5000,http://<ip1>:5000,http://<ip2>:5000,http://<ip3>:5000,http://<ip4>:5000"
+
+java -Dloader.main=com.verdictfs.client.Cli -cp target/verdictfs.jar \
+  org.springframework.boot.loader.launch.PropertiesLauncher put ./myfile.txt demo
+java -Dloader.main=com.verdictfs.client.Cli -cp target/verdictfs.jar \
+  org.springframework.boot.loader.launch.PropertiesLauncher get demo /tmp/demo.out
+```
+
+### 6. Run the fault-tolerance demo against the real cluster
+
+```bash
+IPS="<ip0> <ip1> <ip2> <ip3> <ip4>" \
+KEY=~/your-ec2-key.pem \
+bash deploy/demo_ec2.sh
+```
+
+This health-checks every node, makes one lie about its fragment (Byzantine
+fault) via its REST API, stops another node over SSH (crash fault), and
+walks you through confirming the client still reconstructs the file
+correctly with only 3 honest nodes responding.
+
 

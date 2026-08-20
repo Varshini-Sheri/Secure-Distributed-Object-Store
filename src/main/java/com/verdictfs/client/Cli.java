@@ -44,10 +44,10 @@ public final class Cli {
         int m = Integer.parseInt(System.getenv().getOrDefault("M", "3"));
 
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
+                .connectTimeout(Duration.ofSeconds(8))
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(Duration.ofSeconds(15));
+        factory.setReadTimeout(Duration.ofSeconds(20));
         RestClient restClient = RestClient.builder().requestFactory(factory).build();
 
         VerdictFsClient client = new VerdictFsClient(urls, n, m, restClient);

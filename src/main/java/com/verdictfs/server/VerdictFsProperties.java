@@ -36,6 +36,14 @@ public class VerdictFsProperties {
     /** Directory for fragment persistence. */
     private String dataDir = "./data";
 
+    /** Connect timeout (seconds) for server-to-server HTTP calls. Bump this
+     *  up for real network deployments (e.g. across EC2 instances/regions),
+     *  where latency is higher and less predictable than on localhost. */
+    private int peerConnectTimeoutSeconds = 5;
+
+    /** Read timeout (seconds) for server-to-server HTTP calls. */
+    private int peerReadTimeoutSeconds = 10;
+
     public int getServerId() { return serverId; }
     public void setServerId(int serverId) { this.serverId = serverId; }
 
@@ -53,6 +61,16 @@ public class VerdictFsProperties {
 
     public String getDataDir() { return dataDir; }
     public void setDataDir(String dataDir) { this.dataDir = dataDir; }
+
+    public int getPeerConnectTimeoutSeconds() { return peerConnectTimeoutSeconds; }
+    public void setPeerConnectTimeoutSeconds(int peerConnectTimeoutSeconds) {
+        this.peerConnectTimeoutSeconds = peerConnectTimeoutSeconds;
+    }
+
+    public int getPeerReadTimeoutSeconds() { return peerReadTimeoutSeconds; }
+    public void setPeerReadTimeoutSeconds(int peerReadTimeoutSeconds) {
+        this.peerReadTimeoutSeconds = peerReadTimeoutSeconds;
+    }
 
     /** Self URL for this node. */
     public String selfUrl() {

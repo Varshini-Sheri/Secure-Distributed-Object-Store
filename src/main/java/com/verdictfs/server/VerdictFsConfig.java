@@ -27,16 +27,19 @@ public class VerdictFsConfig {
 
     /**
      * Plain blocking HTTP client (built on java.net.http.HttpClient) used for
-     * server-to-server echo/ready calls. A 5s connect timeout means a dead
-     * peer fails fast instead of hanging the calling thread.
+     * server-to-server echo/ready calls. Timeouts are configurable
+     * (verdictfs.peer-connect-timeout-seconds / peer-read-timeout-seconds)
+     * because real network deployments - e.g. across separate EC2 instances -
+     * have higher and less predictable latency than calls between processes
+     * on localhost, where the defaults were originally tuned.
      */
     @Bean
-    public RestClient peerRestClient() {
+    public RestClient peerRestClient(VerdictFsProperties props) {
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
+                .connectTimeout(Duration.ofSeconds(props.getPeerConnectTimeoutSeconds()))
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(Duration.ofSeconds(10));
+        factory.setReadTimeout(Duration.ofSeconds(props.getPeerReadTimeoutSeconds()));
         return RestClient.builder().requestFactory(factory).build();
     }
 }
